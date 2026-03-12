@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>亚马逊产品售价核算表</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #232f3e 0%, #37475a 100%); color: white; padding: 30px; text-align: center; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .main-content { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+        .input-section { padding: 30px; background: #f8f9fa; border-right: 1px solid #e0e0e0; max-height: 90vh; overflow-y: auto; }
+        .result-section { padding: 30px; background: white; max-height: 90vh; overflow-y: auto; }
+        .section-title { font-size: 1.4em; color: #232f3e; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 3px solid #ff9900; display: flex; align-items: center; gap: 10px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #37475a; font-size: 0.95em; }
+        .form-group input, .form-group select { width: 100%; padding: 12px 15px; border: 2px solid #ddd; border-radius: 10px; font-size: 1em; transition: all 0.3s ease; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #ff9900; box-shadow: 0 0 0 3px rgba(255, 153, 0, 0.2); }
+        .form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .input-with-unit { position: relative; }
+        .input-with-unit input { padding-right: 50px; }
+        .unit-label { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #888; font-size: 0.9em; pointer-events: none; }
+        .category-badge { display: inline-block; padding: 5px 12px; border-radius: 15px; font-size: 0.85em; font-weight: 600; margin-top: 5px; }
+        .category-small { background: #d4edda; color: #155724; }
+        .category-large { background: #fff3cd; color: #856404; }
+        .category-oversize { background: #f8d7da; color: #721c24; }
+        .btn { padding: 12px 25px; border: none; border-radius: 10px; cursor: pointer; font-size: 1em; font-weight: 600; transition: all 0.3s ease; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: linear-gradient(135deg, #ff9900 0%, #ffac31 100%); color: white; }
+        .btn-success { background: linear-gradient(135deg, #28a745 0%, #34ce57 100%); color: white; }
+        .btn-info { background: linear-gradient(135deg, #17a2b8 0%, #138496 100%); color: white; }
+        .btn-secondary { background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%); color: white; }
+        .shipping-section { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-radius: 15px; padding: 20px; margin-bottom: 20px; border: 2px solid #2196f3; }
+        .shipping-section h4 { color: #1976d2; margin-bottom: 15px; font-size: 1.1em; }
+        .tariff-section { background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 100%); border-radius: 15px; padding: 15px; margin-bottom: 20px; border: 2px solid #e91e63; }
+        .tariff-section h4 { color: #c2185b; margin-bottom: 10px; font-size: 1.1em; }
+        .batch-info { background: #fff3e0; border-left: 4px solid #ff9800; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.85em; }
+        .shipping-result { background: white; border-radius: 10px; padding: 15px; margin-top: 15px; border-left: 4px solid #4caf50; }
+        .shipping-result h5 { color: #2e7d32; margin-bottom: 10px; }
+        .tariff-result { background: white; border-radius: 8px; padding: 12px; margin-top: 10px; border-left: 4px solid #e91e63; }
+        .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eee; font-size: 0.9em; }
+        .price-highlight { font-size: 1.2em; color: #d32f2f; font-weight: bold; }
+        .result-card { background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 15px; padding: 25px; margin-bottom: 20px; border: 2px solid #dee2e6; }
+        .result-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #dee2e6; }
+        .result-item.total { background: linear-gradient(135deg, #232f3e 0%, #37475a 100%); color: white; margin: 0 -15px; padding: 15px; border-radius: 8px; font-size: 1.1em; font-weight: bold; }
+        .price-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.95em; }
+        .price-table th, .price-table td { padding: 12px; text-align: center; border: 1px solid #dee2e6; }
+        .price-table th { background: linear-gradient(135deg, #232f3e 0%, #37475a 100%); color: white; font-weight: 600; }
+        .profit-positive { color: #28a745; font-weight: bold; }
+        .info-text { font-size: 0.85em; color: #666; margin-top: 5px; }
+        .hidden { display: none; }
+        .optional-section { background: #f1f3f4; border-radius: 10px; padding: 15px; margin-top: 15px; }
+        .optional-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .optional-content { display: none; margin-top: 10px; }
+        .optional-content.open { display: block; }
+        .season-toggle { display: flex; gap: 10px; margin-bottom: 15px; }
+        .season-btn { flex: 1; padding: 10px; border: 2px solid #ddd; background: white; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .season-btn.active { background: #ff9900; color: white; border-color: #ff9900; }
+        .formula-box { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 15px; border-radius: 8px; margin: 15px 0; font-size: 0.9em; }
+        .formula-box h5 { color: #2e7d32; margin-bottom: 10px; }
+        .formula-box code { background: #fff; padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+        .refresh-bar { background: #e3f2fd; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .refresh-bar span { font-size: 0.9em; color: #1976d2; }
+        .error-message { color: #d32f2f; font-size: 0.85em; margin-top: 5px; }
+        
+        /* 批量导入模块样式 */
+        .batch-import-section { background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%); border-radius: 15px; padding: 20px; margin-bottom: 20px; border: 2px solid #9c27b0; }
+        .batch-import-section h4 { color: #7b1fa2; margin-bottom: 15px; font-size: 1.1em; }
+        .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; }
+        .file-input-wrapper input[type=file] { position: absolute; left: -9999px; }
+        .file-input-label { display: block; padding: 12px 15px; background: white; border: 2px dashed #9c27b0; border-radius: 10px; text-align: center; cursor: pointer; transition: all 0.3s; }
+        .file-input-label:hover { background: #f3e5f5; }
+        .batch-import-result { background: white; border-radius: 10px; padding: 15px; margin-top: 15px; border-left: 4px solid #9c27b0; max-height: 200px; overflow-y: auto; }
+        
+        /* 核算记录模块样式 */
+        .records-section { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-radius: 15px; padding: 20px; margin-top: 20px; border: 2px solid #4caf50; }
+        .records-section h4 { color: #2e7d32; margin-bottom: 15px; font-size: 1.1em; display: flex; justify-content: space-between; align-items: center; }
+        .records-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .records-content { display: none; margin-top: 15px; }
+        .records-content.open { display: block; }
+        .record-item { background: white; border-radius: 8px; padding: 12px; margin-bottom: 10px; border-left: 4px solid #4caf50; }
+        .record-item.pending { border-left-color: #ff9800; }
+        .record-item.confirmed { border-left-color: #4caf50; }
+        .record-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .record-name { font-weight: 600; color: #232f3e; }
+        .record-status { font-size: 0.8em; padding: 2px 8px; border-radius: 10px; }
+        .record-status.pending { background: #fff3e0; color: #e65100; }
+        .record-status.confirmed { background: #e8f5e9; color: #2e7d32; }
+        .record-details { font-size: 0.9em; color: #666; margin-bottom: 8px; }
+        .record-price { font-size: 1.1em; color: #d32f2f; font-weight: bold; }
+        .record-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .record-actions button { padding: 6px 12px; font-size: 0.85em; }
+        .empty-records { text-align: center; color: #999; padding: 20px; }
+        
+        @media (max-width: 968px) { .main-content { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>亚马逊产品售价核算表</h1>
+            <p>智能计算亚马逊美国站产品售价与利润率（2024-2025最新FBA费率）</p>
+        </div>
+        <div class="main-content">
+            <div class="input-section">
+                <div class="section-title">产品信息输入</div>
+                
+                <!-- 刷新功能栏 -->
+                <div class="refresh-bar">
+                    <span>FBA费率: <strong id="fbaRateStatus">2024-2025旺季费率</strong> | 汇率: <strong id="exchangeRateStatus">7.20</strong></span>
+                    <button class="btn btn-info" onclick="refreshRates()" style="padding: 8px 15px; font-size: 0.85em;">
+                        🔄 刷新费率
+                    </button>
+                </div>
+
+                <!-- 批量导入模块 -->
+                <div class="batch-import-section">
+                    <h4>📦 批量导入产品</h4>
+                <div class="batch-info">
+                    <strong>支持格式：</strong>CSV或Excel文件，包含列：产品名称,成本(USD),重量(g),长(cm),宽(cm),高(cm),关税(USD)
+                </div>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="batchImportFile" accept=".csv,.xlsx,.xls" onchange="handleBatchImport(event)">
+                        <label for="batchImportFile" class="file-input-label">
+                            📁 点击选择文件 或 拖拽文件到此处
+                        </label>
+                    </div>
+                    <button class="btn btn-secondary" onclick="downloadTemplate()" style="margin-top: 10px; width: 100%;">
+                        📥 下载导入模板
+                    </button>
+                    <div id="batchImportResult" class="batch-import-result hidden">
+                        <h5>导入结果</h5>
+                        <div id="batchImportContent"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>FBA配送费季节</label>
+                    <div class="season-toggle">
+                        <button class="season-btn active" id="offSeasonBtn" onclick="setSeason('off')">淡季<br><small>1月15日-10月14日</small></button>
+                        <button class="season-btn" id="peakSeasonBtn" onclick="setSeason('peak')">旺季<br><small>10月15日-1月14日</small></button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>产品名称</label>
+                    <input type="text" id="productName" placeholder="例如: iPhone 15 Pro Max 手机壳" onchange="calculate()">
+                </div>
+
+                <div class="form-group">
+                    <label>产品成本 (USD)</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="productCost" placeholder="例如: 10.5" step="0.01" onchange="onProductCostChange()">
+                        <span class="unit-label">USD</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>包装后重量（单件）</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="packageWeight" step="0.01" placeholder="例如: 0.5" onchange="onWeightChange()">
+                        <span class="unit-label">kg</span>
+                    </div>
+                    <p class="info-text">转换: <span id="weightInLb">0</span> lb | <span id="weightInKg">0</span> kg</p>
+                </div>
+                
+                <div class="form-group">
+                    <label>包装尺寸 (长 x 宽 x 高)</label>
+                    <div class="form-row">
+                        <div class="input-with-unit"><input type="number" id="length" placeholder="长" step="0.1" onchange="calculate()"><span class="unit-label">cm</span></div>
+                        <div class="input-with-unit"><input type="number" id="width" placeholder="宽" step="0.1" onchange="calculate()"><span class="unit-label">cm</span></div>
+                        <div class="input-with-unit"><input type="number" id="height" placeholder="高" step="0.1" onchange="calculate()"><span class="unit-label">cm</span></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>产品类别（自动判断）</label>
+                    <div id="autoCategory" class="category-badge category-small">等待输入...</div>
+                    <p class="info-text" id="categoryReason">请输入重量和尺寸</p>
+                </div>
+
+                <!-- 关税计算模块 -->
+                <div class="tariff-section">
+                    <h4>关税计算</h4>
+                    <div class="form-row-2">
+                        <div class="form-group" style="margin-bottom: 10px;">
+                            <label>申报比例 (%)</label>
+                            <input type="number" id="declareRatio" value="20" step="1" onchange="calculateTariff()">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 10px;">
+                            <label>关税税率 (%)</label>
+                            <input type="number" id="tariffRate" value="31.5" step="0.1" onchange="calculateTariff()">
+                        </div>
+                    </div>
+                    <div id="tariffResult" class="tariff-result hidden">
+                        <div class="info-row">
+                            <span><strong>申报价:</strong></span>
+                            <span id="declarePrice" class="price-highlight">-</span>
+                        </div>
+                        <div class="info-row" style="border-top: 2px solid #e91e63; margin-top: 8px; padding-top: 8px;">
+                            <span><strong>单件关税（USD）:</strong></span>
+                            <span id="tariffPerPieceUSD" class="price-highlight">-</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="applyTariff()" style="margin-top: 10px; width: 100%;">应用此关税费用</button>
+                </div>
+
+
+                
+                <div class="form-group">
+                    <label>关税 (USD/件)</label>
+                    <input type="number" id="tariffFee" placeholder="从关税计算区域自动填入" step="0.01" onchange="calculate()" readonly style="background: #f5f5f5;">
+                </div>
+
+                <div class="form-group">
+                    <label>头程物流费用 (USD/件)</label>
+                    <input type="number" id="firstMileShipping" placeholder="从下方选择自动计算" step="0.01" onchange="calculate()" readonly style="background: #f5f5f5;">
+                </div>
+
+                <!-- 头程物流选择 -->
+                <div class="shipping-section">
+                    <h4>头程物流费用选择</h4>
+                    <div class="batch-info">
+                        <strong>计费逻辑：</strong>根据批次总重量确定单价档位（12kg+ / 50kg+ / 350kg+），再分摊到单件
+                    </div>
+                    
+                <div class="form-group">
+                    <label>选择物流商</label>
+                    <div style="display: flex; gap: 10px;">
+                        <select id="shippingProvider" onchange="onProviderChange()" style="flex: 1;">
+                            <option value="">-- 请选择物流商 --</option>
+                        </select>
+                        <button class="btn btn-info" onclick="updateShippingData()" style="padding: 8px 15px; font-size: 0.85em; white-space: nowrap;">
+                            🔄 更新报价
+                        </button>
+                        <button class="btn btn-secondary" onclick="testShippingData()" style="padding: 8px 15px; font-size: 0.85em; white-space: nowrap;">
+                            🧪 测试数据
+                        </button>
+                    </div>
+                    <p class="info-text" id="providerCount">已加载 0 个供应商</p>
+                </div>
+                    
+                    <div class="form-group">
+                        <label>发货仓库</label>
+                        <select id="shippingWarehouse" onchange="onWarehouseChange()">
+                            <option value="">-- 请选择 --</option>
+                            <option value="yiwu">义乌仓</option>
+                            <option value="quanzhou">泉州/厦门/郑州仓</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>目的FBA仓库</label>
+                        <input type="text" id="destinationWarehouse" placeholder="例如: ONT8" onchange="onDestinationChange()" list="warehouseList">
+                        <datalist id="warehouseList"></datalist>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>物流渠道</label>
+                        <select id="shippingChannel" onchange="onChannelChange()">
+                            <option value="">-- 请选择渠道 --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>批次货物总重量（决定计费档位）</label>
+                        <div class="input-with-unit">
+                            <input type="number" id="batchTotalWeight" placeholder="例如: 500" step="0.1" onchange="calculateShippingFee()">
+                            <span class="unit-label">kg</span>
+                        </div>
+                        <p class="info-text">此重量用于确定适用哪个价格档位（12kg+/50kg+/350kg+）</p>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>本批次发货数量（件）</label>
+                        <input type="number" id="batchQuantity" placeholder="例如: 100" step="1" onchange="calculateShippingFee()">
+                    </div>
+                    
+                    <div id="shippingResult" class="shipping-result hidden">
+                        <h5>物流费用计算结果</h5>
+                        <div class="info-row"><span>计费档位:</span><span id="weightTier">-</span></div>
+                        <div class="info-row"><span>单价（人民币）:</span><span id="shippingUnitPrice" class="price-highlight">-</span></div>
+                        <div class="info-row"><span>批次总费用（人民币）:</span><span id="batchTotalFeeCNY">-</span></div>
+                        <div class="info-row"><span>单件分摊（人民币）:</span><span id="perPieceCNY">-</span></div>
+                        <div class="info-row"><span>预计时效:</span><span id="deliveryTime">-</span></div>
+                        <div class="info-row" style="border-top: 2px solid #4caf50; margin-top: 10px; padding-top: 10px;">
+                            <span><strong>单件头程费用（USD）:</strong></span>
+                            <span id="perPieceUSD" class="price-highlight" style="font-size: 1.5em;">-</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-success" onclick="applyShippingFee()" style="margin-top: 15px; width: 100%;">应用此物流费用</button>
+                </div>
+
+                <div class="optional-section">
+                    <div class="optional-header" onclick="toggleOptional()"><h4>高级设置（可选）</h4><span id="toggleIcon">▼</span></div>
+                    <div id="optionalContent" class="optional-content">
+                        <div class="form-row-2">
+                            <div class="form-group"><label>平台佣金费率 (%)</label><input type="number" id="platformFeeRate" value="15" step="0.1" onchange="calculate()"></div>
+                            <div class="form-group"><label>退货率 (%)</label><input type="number" id="returnRate" value="5" step="0.1" onchange="calculate()"></div>
+                        </div>
+                        <div class="form-row-2">
+                            <div class="form-group"><label>推广费率 (%)</label><input type="number" id="marketingRate" value="10" step="0.1" onchange="calculate()"></div>
+                            <div class="form-group"><label>仓储费及其他 (%)</label><input type="number" id="otherFeeRate" value="2" step="0.1" onchange="calculate()"></div>
+                        </div>
+                <div class="form-row-2">
+                    <div class="form-group"><label>最小利润率 (%)</label><input type="number" id="minProfitRate" value="20" step="1" onchange="calculate()"></div>
+                    <div class="form-group"><label>最大利润率 (%)</label><input type="number" id="maxProfitRate" value="40" step="1" onchange="calculate()"></div>
+                </div>
+                        <div class="form-group"><label>汇率 (1 USD = ? CNY)</label><input type="number" id="exchangeRate" value="7.2" step="0.01" onchange="calculate()"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-section">
+                <div class="section-title">核算结果</div>
+                
+                <div class="formula-box">
+                    <h5>建议售价计算公式</h5>
+                    <p><strong>总成本</strong> = 产品成本 + 关税 + 头程物流 + FBA配送费</p>
+                    <p><strong>建议售价</strong> = 总成本 ÷ (1 - 平台费率 - 退货率 - 推广费率 - 仓储费率 - 目标利润率)</p>
+                    <p style="margin-top: 8px; color: #666;">当前目标利润率: <span id="currentTargetProfit">25%</span> (固定毛利率)</p>
+                </div>
+
+                <div class="result-card">
+                    <h3>费用明细</h3>
+                    <div class="result-item"><span>FBA配送费 (<span id="fbaSeasonLabel">淡季</span>)</span><span id="fbaFee">$0.00</span></div>
+                    <div class="result-item"><span>头程物流费用</span><span id="firstMileCost">$0.00</span></div>
+                    <div class="result-item"><span>平台佣金</span><span id="platformFee">$0.00</span></div>
+                    <div class="result-item"><span>退货成本</span><span id="returnCost">$0.00</span></div>
+                    <div class="result-item"><span>推广费用</span><span id="marketingCost">$0.00</span></div>
+                    <div class="result-item"><span>仓储费及其他</span><span id="otherCost">$0.00</span></div>
+                    <div class="result-item"><span>关税</span><span id="tariffCost">$0.00</span></div>
+                    <div class="result-item" style="border-top: 2px solid #dee2e6; margin-top: 10px; padding-top: 10px;">
+                        <span>产品总成本</span><span id="totalProductCost">$0.00</span>
+                    </div>
+                    <div class="result-item">
+                        <span>物流总成本</span><span id="totalShippingCost">$0.00</span>
+                    </div>
+                    <div class="result-item total"><span>建议售价</span><span id="suggestedPrice">$0.00</span></div>
+                </div>
+
+                <h3 style="margin-top: 25px; margin-bottom: 15px; color: #232f3e;">不同利润率对应售价</h3>
+                <table class="price-table">
+                    <thead>
+                        <tr><th>目标利润率</th><th>建议售价 (USD)</th><th>单件利润 (USD)</th><th>利润 (CNY)</th></tr>
+                    </thead>
+                    <tbody id="priceTableBody"></tbody>
+                </table>
+                <div style="margin-top: 10px; font-size: 0.85em; color: #666; padding: 10px; background: #f9f9f9; border-radius: 5px; border-left: 3px solid #4caf50;">
+                    <strong>计算公式说明：</strong>
+                    <div style="margin-top: 5px;">
+                        建议售价 = 总成本 ÷ (1 - 平台费率 - 退货率 - 推广费率 - 仓储费率 - 目标利润率)<br>
+                        单件利润 = 建议售价 × 目标利润率<br>
+                        利润(CNY) = 单件利润 × 汇率
+                    </div>
+                </div>
+
+                <!-- 核算记录模块 -->
+                <div class="records-section">
+                    <div class="records-header" onclick="toggleRecords()">
+                        <h4>
+                            <span>📝 核算记录</span>
+                            <span id="recordsToggleIcon">▼</span>
+                        </h4>
+                        <button class="btn btn-secondary" onclick="event.stopPropagation(); exportRecords()" style="padding: 6px 12px; font-size: 0.85em;">
+                            📤 导出记录
+                        </button>
+                    </div>
+                    <div id="recordsContent" class="records-content">
+                        <div id="recordsList">
+                            <div class="empty-records">暂无核算记录，请进行产品核算</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+// ========== 物流数据（从外接硬盘读取的所有供应商） ==========
+let shippingData = {};
+let currentShippingFee = 0;
+let currentSeason = 'off';
+
+// 默认物流数据（当无法读取文件夹时使用）
+// 从外部JSON文件加载物流数据的函数
+async function loadShippingDataFromFile() {
+    try {
+        // 尝试加载合并的物流数据文件
+        const response = await fetch('shipping_data_all.json?v=' + Date.now());
+        if (response.ok) {
+            const data = await response.json();
+            console.log('从文件加载物流数据成功，数据:', data);
+            
+            // 转换数据格式以匹配默认数据格式
+            shippingData = {};
+            for (const [providerName, providerData] of Object.entries(data)) {
+                shippingData[providerName] = {
+                    channels: {},
+                    all_warehouses: []
+                };
+                
+                // 如果有channels字段，直接使用
+                if (providerData.channels) {
+                    shippingData[providerName].channels = providerData.channels;
+                }
+                
+    // 收集所有仓库
+    const warehousesSet = new Set();
+    for (const channel of Object.values(shippingData[providerName].channels || {})) {
+        if (channel.warehouses) {
+            Object.keys(channel.warehouses).forEach(wh => warehousesSet.add(wh));
+        }
+    }
+    shippingData[providerName].all_warehouses = Array.from(warehousesSet);
+            }
+            
+            console.log('转换后的物流数据:', shippingData);
+        } else {
+            throw new Error('文件不存在');
+        }
+    } catch (e) {
+        console.log('使用默认物流数据:', e.message);
+        shippingData = defaultShippingData;
+    }
+    
+    updateProviderSelect();
+    updateWarehouseList();
+}
+
+// 更新物流商数据（手动刷新）
+async function updateShippingData() {
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '🔄 更新中...';
+    btn.disabled = true;
+    
+    try {
+        // 强制刷新，添加时间戳防止缓存
+        const response = await fetch('shipping_data_all.json?v=' + Date.now());
+        if (response.ok) {
+            const data = await response.json();
+            
+            // 转换数据格式以匹配默认数据格式（与loadShippingDataFromFile保持一致）
+            shippingData = {};
+            for (const [providerName, providerData] of Object.entries(data)) {
+                shippingData[providerName] = {
+                    channels: {},
+                    all_warehouses: []
+                };
+                
+                // 如果有channels字段，直接使用
+                if (providerData.channels) {
+                    shippingData[providerName].channels = providerData.channels;
+                }
+                
+                // 收集所有仓库
+                const warehousesSet = new Set();
+                for (const channel of Object.values(shippingData[providerName].channels || {})) {
+                    if (channel.warehouses) {
+                        Object.keys(channel.warehouses).forEach(wh => warehousesSet.add(wh));
+                    }
+                }
+                shippingData[providerName].all_warehouses = Array.from(warehousesSet);
+            }
+            
+            // 更新UI
+            updateProviderSelect();
+            updateWarehouseList();
+            
+            const providerCount = Object.keys(shippingData).length;
+            document.getElementById('providerCount').textContent = `已加载 ${providerCount} 个供应商`;
+            
+            btn.innerHTML = '✅ 更新成功';
+            
+            // 显示成功提示
+            setTimeout(() => {
+                alert(`物流商数据已更新！\n当前共有 ${providerCount} 个供应商`);
+            }, 100);
+        } else {
+            throw new Error('无法加载数据');
+        }
+    } catch (error) {
+        console.error('更新物流数据失败:', error);
+        btn.innerHTML = '❌ 更新失败';
+        alert('更新失败，请确保 shipping_data_all.json 文件存在。\n将使用默认数据。');
+    }
+    
+    setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }, 2000);
+}
+
+const defaultShippingData = {
+    '华东明日之星': {
+        channels: {
+            '华东明星达14T卡派': {
+                ship_company: '美森CLX',
+                warehouses: {
+                    'ONT8': { yiwu_12kg: 11, yiwu_50kg: 9.5, yiwu_350kg: 8.5, quanzhou_12kg: 10.5, quanzhou_50kg: 9, quanzhou_350kg: 8, delivery_time: '14-16天' },
+                    'LGB8': { yiwu_12kg: 11, yiwu_50kg: 9.5, yiwu_350kg: 8.5, quanzhou_12kg: 10.5, quanzhou_50kg: 9, quanzhou_350kg: 8, delivery_time: '14-16天' },
+                    'LAX9': { yiwu_12kg: 11, yiwu_50kg: 9.5, yiwu_350kg: 8.5, quanzhou_12kg: 10.5, quanzhou_50kg: 9, quanzhou_350kg: 8, delivery_time: '14-16天' }
+                }
+            },
+            '华东明星达16T卡派': {
+                ship_company: '美森MAX',
+                warehouses: {
+                    'ONT8': { yiwu_12kg: 10.5, yiwu_50kg: 9, yiwu_350kg: 8, quanzhou_12kg: 10, quanzhou_50kg: 8.5, quanzhou_350kg: 7.5, delivery_time: '16-18天' },
+                    'LGB8': { yiwu_12kg: 10.5, yiwu_50kg: 9, yiwu_350kg: 8, quanzhou_12kg: 10, quanzhou_50kg: 8.5, quanzhou_350kg: 7.5, delivery_time: '16-18天' }
+                }
+            },
+            '华东明星达18T卡派': {
+                ship_company: 'COSCO/EMC',
+                warehouses: {
+                    'ONT8': { yiwu_12kg: 9.5, yiwu_50kg: 8, yiwu_350kg: 7, quanzhou_12kg: 9, quanzhou_50kg: 7.5, quanzhou_350kg: 6.5, delivery_time: '18-22天' },
+                    'LGB8': { yiwu_12kg: 9.5, yiwu_50kg: 8, yiwu_350kg: 7, quanzhou_12kg: 9, quanzhou_50kg: 7.5, quanzhou_350kg: 6.5, delivery_time: '18-22天' }
+                }
+            },
+            '华东明星达20T卡派': {
+                ship_company: 'HEDE/ZIM',
+                warehouses: {
+                    'ONT8': { yiwu_12kg: 9, yiwu_50kg: 7.5, yiwu_350kg: 6.5, quanzhou_12kg: 8.5, quanzhou_50kg: 7, quanzhou_350kg: 6, delivery_time: '20-25天' },
+                    'LGB8': { yiwu_12kg: 9, yiwu_50kg: 7.5, yiwu_350kg: 6.5, quanzhou_12kg: 8.5, quanzhou_50kg: 7, quanzhou_350kg: 6, delivery_time: '20-25天' }
+                }
+            },
+            '华东明星达25T卡派': {
+                ship_company: '经济型',
+                warehouses: {
+                    'ONT8': { yiwu_12kg: 8, yiwu_50kg: 6.5, yiwu_350kg: 5.5, quanzhou_12kg: 7.5, quanzhou_50kg: 6, quanzhou_350kg: 5, delivery_time: '25-30天' },
+                    'LGB8': { yiwu_12kg: 8, yiwu_50kg: 6.5, yiwu_350kg: 5.5, quanzhou_12kg: 7.5, quanzhou_50kg: 6, quanzhou_350kg: 5, delivery_time: '25-30天' }
+                }
+            }
+        },
+        all_warehouses: ['ONT8', 'LGB8', 'LAX9', 'SBD1', 'LAS1', 'GYR3', 'GYR2', 'VGT2', 'ABE8', 'TEB9']
+    },
+    '优诚鸿运': {
+        channels: {
+            '美森正班限时达': {
+                ship_company: '美森CLX',
+                warehouses: {
+                    'ONT8': { yiwu_12kg: 13, yiwu_50kg: 12, yiwu_350kg: 12, quanzhou_12kg: 13, quanzhou_50kg: 12, quanzhou_350kg: 12, delivery_time: '18天内签收' },
+                    'LAX9': { yiwu_12kg: 13, yiwu_50kg: 12, yiwu_350kg: 12, quanzhou_12kg: 13, quanzhou_50kg: 12, quanzhou_350kg: 12, delivery_time: '18天内签收' },
+                    'LGB8': { yiwu_12kg: 13, yiwu_50kg: 12, yiwu_350kg: 12, quanzhou_12kg: 13, quanzhou_50kg: 12, quanzhou_350kg: 12, delivery_time: '18天内签收' },
+                    'SBD1': { yiwu_12kg: 13, yiwu_50kg: 12, yiwu_350kg: 12, quanzhou_12kg: 13, quanzhou_50kg: 12, quanzhou_350kg: 12, delivery_time: '18天内签收' },
+                    'GYR2': { yiwu_12kg: 13.5, yiwu_50kg: 12.5, yiwu_350kg: 12.5, quanzhou_12kg: 13.5, quanzhou_50kg: 12.5, quanzhou_350kg: 12.5, delivery_time: '19天内签收' },
+                    'GYR3': { yiwu_12kg: 13.5, yiwu_50kg: 12.5, yiwu_350kg: 12.5, quanzhou_12kg: 13.5, quanzhou_50kg: 12.5, quanzhou_350kg: 12.5, delivery_time: '19天内签收' },
+                    'LAS1': { yiwu_12kg: 13.5, yiwu_50kg: 12.5, yiwu_350kg: 12.5, quanzhou_12kg: 13.5, quanzhou_50kg: 12.5, quanzhou_350kg: 12.5, delivery_time: '19天内签收' },
+                    'VGT2': { yiwu_12kg: 13.5, yiwu_50kg: 12.5, yiwu_350kg: 12.5, quanzhou_12kg: 13.5, quanzhou_50kg: 12.5, quanzhou_350kg: 12.5, delivery_time: '19天内签收' }
+                }
+            },
+            '美森加班船': {
+                ship_company: '美森CLX+',
+                warehouses: {
+                    'ONT8': { yiwu_12kg: 12.5, yiwu_50kg: 11.5, yiwu_350kg: 11.5, quanzhou_12kg: 12.5, quanzhou_50kg: 11.5, quanzhou_350kg: 11.5, delivery_time: '19天内签收' },
+                    'LAX9': { yiwu_12kg: 12.5, yiwu_50kg: 11.5, yiwu_350kg: 11.5, quanzhou_12kg: 12.5, quanzhou_50kg: 11.5, quanzhou_350kg: 11.5, delivery_time: '19天内签收' },
+                    'LGB8': { yiwu_12kg: 12.5, yiwu_50kg: 11.5, yiwu_350kg: 11.5, quanzhou_12kg: 12.5, quanzhou_50kg: 11.5, quanzhou_350kg: 11.5, delivery_time: '19天内签收' },
+                    'GYR2': { yiwu_12kg: 13, yiwu_50kg: 12, yiwu_350kg: 12, quanzhou_12kg: 13, quanzhou_50kg: 12, quanzhou_350kg: 12, delivery_time: '20天内签收' },
+                    'GYR3': { yiwu_12kg: 13, yiwu_50kg: 12, yiwu_350kg: 12, quanzhou_12kg: 13, quanzhou_50kg: 12, quanzhou_350kg: 12, delivery_time: '20天内签收' }
+                }
+            },
+            '美中极速达': {
+                ship_company: '美森加班',
+                warehouses: {
+                    'FTW1': { yiwu_12kg: 14, yiwu_50kg: 13, yiwu_350kg: 13, quanzhou_12kg: 14, quanzhou_50kg: 13, quanzhou_350kg: 13, delivery_time: '20-25天' },
+                    'FTW3': { yiwu_12kg: 14, yiwu_50kg: 13, yiwu_350kg: 13, quanzhou_12kg: 14, quanzhou_50kg: 13, quanzhou_350kg: 13, delivery_time: '20-25天' },
+                    'FTW5': { yiwu_12kg: 14, yiwu_50kg: 13, yiwu_350kg: 13, quanzhou_12kg: 14, quanzhou_50kg: 13, quanzhou_350kg: 13, delivery_time: '20-25天' },
+                    'DFW6': { yiwu_12kg: 14, yiwu_50kg: 13, yiwu_350kg: 13, quanzhou_12kg: 14, quanzhou_50kg: 13, quanzhou_350kg: 13, delivery_time: '20-25天' }
+                }
+            },
+            '美东极速达': {
+                ship_company: '美森加班',
+                warehouses: {
+                    'ABE8': { yiwu_12kg: 15, yiwu_50kg: 14, yiwu_350kg: 14, quanzhou_12kg: 15, quanzhou_50kg: 14, quanzhou_350kg: 14, delivery_time: '25-30天' },
+                    'TEB9': { yiwu_12kg: 15, yiwu_50kg: 14, yiwu_350kg: 14, quanzhou_12kg: 15, quanzhou_50kg: 14, quanzhou_350kg: 14, delivery_time: '25-30天' },
+                    'AVP1': { yiwu_12kg: 15, yiwu_50kg: 14, yiwu_350kg: 14, quanzhou_12kg: 15, quanzhou_50kg: 14, quanzhou_350kg: 14, delivery_time: '25-30天' }
+                }
+            },
+            '盐田普船': {
+                ship_company: 'OA联盟',
+                warehouses: {
+                    'ONT8': { yiwu_12kg: 10, yiwu_50kg: 9, yiwu_350kg: 8, quanzhou_12kg: 10, quanzhou_50kg: 9, quanzhou_350kg: 8, delivery_time: '25天内提取' },
+                    'LAX9': { yiwu_12kg: 10, yiwu_50kg: 9, yiwu_350kg: 8, quanzhou_12kg: 10, quanzhou_50kg: 9, quanzhou_350kg: 8, delivery_time: '25天内提取' },
+                    'LGB8': { yiwu_12kg: 10, yiwu_50kg: 9, yiwu_350kg: 8, quanzhou_12kg: 10, quanzhou_50kg: 9, quanzhou_350kg: 8, delivery_time: '25天内提取' }
+                }
+            },
+            '美东普船卡派': {
+                ship_company: 'OA联盟',
+                warehouses: {
+                    'ABE8': { yiwu_12kg: 12, yiwu_50kg: 11, yiwu_350kg: 10, quanzhou_12kg: 12, quanzhou_50kg: 11, quanzhou_350kg: 10, delivery_time: '45-60天' },
+                    'TEB9': { yiwu_12kg: 12, yiwu_50kg: 11, yiwu_350kg: 10, quanzhou_12kg: 12, quanzhou_50kg: 11, quanzhou_350kg: 10, delivery_time: '45-60天' }
+                }
+            }
+        },
+        all_warehouses: ['ONT8', 'LAX9', 'LGB8', 'SBD1', 'GYR2', 'GYR3', 'LAS1', 'VGT2', 'FTW1', 'FTW3', 'FTW5', 'DFW6', 'ABE8', 'TEB9', 'AVP1']
+    }
+};
+
+// 初始化时加载物流数据
+function loadShippingData() {
+    // 尝试从本地存储加载
+    const saved = localStorage.getItem('shippingData');
+    if (saved) {
+        try {
+            shippingData = JSON.parse(saved);
+            console.log('从本地存储加载物流数据');
+        } catch(e) {
+            shippingData = defaultShippingData;
+        }
+    } else {
+        shippingData = defaultShippingData;
+    }
+    
+    // 更新物流商选择列表
+    updateProviderSelect();
+    
+    // 更新仓库列表
+    updateWarehouseList();
+}
+
+// 更新物流商选择列表
+function updateProviderSelect() {
+    const select = document.getElementById('shippingProvider');
+    select.innerHTML = '<option value="">-- 请选择物流商 --</option>';
+    
+    Object.keys(shippingData).forEach(provider => {
+        const option = document.createElement('option');
+        option.value = provider;
+        option.textContent = provider;
+        select.appendChild(option);
+    });
+    
+    document.getElementById('providerCount').textContent = `已加载 ${Object.keys(shippingData).length} 个供应商`;
+}
+
+// 更新仓库列表
+function updateWarehouseList() {
+    const datalist = document.getElementById('warehouseList');
+    datalist.innerHTML = '';
+    
+    const allWarehouses = new Set();
+    Object.values(shippingData).forEach(provider => {
+        if (provider.all_warehouses) {
+            provider.all_warehouses.forEach(wh => allWarehouses.add(wh));
+        }
+    });
+    
+    allWarehouses.forEach(wh => {
+        const option = document.createElement('option');
+        option.value = wh;
+        datalist.appendChild(option);
+    });
+}
+
+// ========== FBA费用数据（2024-2025最新） ==========
+const fbaRates = {
+    off: { // 淡季 1月15日-10月14日
+        smallStandard: [
+            { maxWeight: 0.25, fee: 3.22 },
+            { maxWeight: 0.5, fee: 3.41 },
+            { maxWeight: 0.75, fee: 3.58 },
+            { maxWeight: 1, fee: 3.75 },
+            { maxWeight: 1.5, fee: 4.20 },
+            { maxWeight: 2, fee: 4.65 },
+            { maxWeight: 3, fee: 5.07 }
+        ],
+        largeStandard: [
+            { maxWeight: 0.25, fee: 3.86 },
+            { maxWeight: 0.5, fee: 4.08 },
+            { maxWeight: 0.75, fee: 4.24 },
+            { maxWeight: 1, fee: 4.41 },
+            { maxWeight: 1.5, fee: 4.89 },
+            { maxWeight: 2, fee: 5.37 },
+            { maxWeight: 2.5, fee: 5.85 },
+            { maxWeight: 3, fee: 6.33 },
+            { maxWeight: 4, fee: 6.90 },
+            { maxWeight: 5, fee: 7.05 },
+            { maxWeight: 6, fee: 7.15 },
+            { maxWeight: 7, fee: 7.25 },
+            { maxWeight: 8, fee: 7.35 },
+            { maxWeight: 9, fee: 7.45 },
+            { maxWeight: 10, fee: 7.55 },
+            { maxWeight: 11, fee: 7.65 },
+            { maxWeight: 12, fee: 7.75 },
+            { maxWeight: 13, fee: 7.85 },
+            { maxWeight: 14, fee: 7.95 },
+            { maxWeight: 15, fee: 8.05 },
+            { maxWeight: 16, fee: 8.20 },
+            { maxWeight: 17, fee: 8.35 },
+            { maxWeight: 18, fee: 8.50 },
+            { maxWeight: 19, fee: 8.65 },
+            { maxWeight: 20, fee: 8.80 }
+        ],
+        smallOversize: { base: 9.61, perLb: 0.38 },
+        mediumOversize: { base: 19.16, perLb: 0.39 },
+        largeOversize: { base: 89.98, perLb: 0.80 },
+        specialOversize: { base: 158.76, perLb: 0.88 }
+    },
+    peak: { // 旺季 10月15日-1月14日
+        smallStandard: [
+            { maxWeight: 0.25, fee: 3.41 },
+            { maxWeight: 0.5, fee: 3.60 },
+            { maxWeight: 0.75, fee: 3.77 },
+            { maxWeight: 1, fee: 3.94 },
+            { maxWeight: 1.5, fee: 4.39 },
+            { maxWeight: 2, fee: 4.84 },
+            { maxWeight: 3, fee: 5.26 }
+        ],
+        largeStandard: [
+            { maxWeight: 0.25, fee: 4.05 },
+            { maxWeight: 0.5, fee: 4.27 },
+            { maxWeight: 0.75, fee: 4.43 },
+            { maxWeight: 1, fee: 4.60 },
+            { maxWeight: 1.5, fee: 5.08 },
+            { maxWeight: 2, fee: 5.56 },
+            { maxWeight: 2.5, fee: 6.04 },
+            { maxWeight: 3, fee: 6.52 },
+            { maxWeight: 4, fee: 7.16 },
+            { maxWeight: 5, fee: 7.31 },
+            { maxWeight: 6, fee: 7.41 },
+            { maxWeight: 7, fee: 7.51 },
+            { maxWeight: 8, fee: 7.61 },
+            { maxWeight: 9, fee: 7.71 },
+            { maxWeight: 10, fee: 7.81 },
+            { maxWeight: 11, fee: 7.91 },
+            { maxWeight: 12, fee: 8.01 },
+            { maxWeight: 13, fee: 8.11 },
+            { maxWeight: 14, fee: 8.21 },
+            { maxWeight: 15, fee: 8.31 },
+            { maxWeight: 16, fee: 8.46 },
+            { maxWeight: 17, fee: 8.61 },
+            { maxWeight: 18, fee: 8.76 },
+            { maxWeight: 19, fee: 8.91 },
+            { maxWeight: 20, fee: 9.06 }
+        ],
+        smallOversize: { base: 10.65, perLb: 0.38 },
+        mediumOversize: { base: 20.20, perLb: 0.39 },
+        largeOversize: { base: 91.02, perLb: 0.80 },
+        specialOversize: { base: 159.80, perLb: 0.88 }
+    }
+};
+
+// ========== 工具函数 ==========
+function gToLb(g) { return g * 0.00220462; }
+function cmToInch(cm) { return cm * 0.393701; }
+
+// ========== 产品类别判断 ==========
+function determineCategory(weightLb, lengthIn, widthIn, heightIn) {
+    const girth = 2 * (widthIn + heightIn);
+    const lengthPlusGirth = lengthIn + girth;
+    const maxDimension = Math.max(lengthIn, widthIn, heightIn);
+    const minDimension = Math.min(lengthIn, widthIn, heightIn);
+    const midDimension = lengthIn + widthIn + heightIn - maxDimension - minDimension;
+    
+    // 标准尺寸判断
+    if (weightLb <= 20 && maxDimension <= 18 && midDimension <= 14 && minDimension <= 8) {
+        if (weightLb <= 0.75) {
+            return { name: '小号标准尺寸', class: 'category-small', reason: '重量≤0.75lb，尺寸≤18"×14"×8"' };
+        } else {
+            return { name: '大号标准尺寸', class: 'category-large', reason: '重量≤20lb，尺寸≤18"×14"×8"' };
+        }
+    }
+    
+    // 大件判断
+    if (weightLb <= 70 && maxDimension <= 60 && lengthPlusGirth <= 130) {
+        return { name: '小件大件', class: 'category-oversize', reason: '重量≤70lb，最长边≤60"，长+围长≤130"' };
+    }
+    if (weightLb <= 150 && maxDimension <= 108 && lengthPlusGirth <= 130) {
+        return { name: '中件大件', class: 'category-oversize', reason: '重量≤150lb，最长边≤108"，长+围长≤130"' };
+    }
+    if (weightLb <= 150 && maxDimension <= 108 && lengthPlusGirth <= 165) {
+        return { name: '大件大件', class: 'category-oversize', reason: '重量≤150lb，最长边≤108"，长+围长≤165"' };
+    }
+    if (weightLb <= 150) {
+        return { name: '特殊大件', class: 'category-oversize', reason: '重量≤150lb，超出标准大件限制' };
+    }
+    
+    return { name: '超大件', class: 'category-oversize', reason: '重量>150lb，需特殊处理' };
+}
+
+// ========== FBA费用计算 ==========
+function calculateFBAFee(weightLb, category) {
+    const rates = fbaRates[currentSeason];
+    
+    if (category.name === '小号标准尺寸') {
+        for (const tier of rates.smallStandard) {
+            if (weightLb <= tier.maxWeight) return tier.fee;
+        }
+        return rates.smallStandard[rates.smallStandard.length - 1].fee;
+    }
+    
+    if (category.name === '大号标准尺寸') {
+        for (const tier of rates.largeStandard) {
+            if (weightLb <= tier.maxWeight) return tier.fee;
+        }
+        // 超过20lb
+        const baseFee = rates.largeStandard[rates.largeStandard.length - 1].fee;
+        const extraWeight = Math.ceil(weightLb - 20);
+        return baseFee + extraWeight * 0.08;
+    }
+    
+    if (category.name === '小件大件') {
+        return rates.smallOversize.base + Math.ceil(weightLb - 1) * rates.smallOversize.perLb;
+    }
+    if (category.name === '中件大件') {
+        return rates.mediumOversize.base + Math.ceil(weightLb - 1) * rates.mediumOversize.perLb;
+    }
+    if (category.name === '大件大件') {
+        return rates.largeOversize.base + Math.ceil(weightLb - 1) * rates.largeOversize.perLb;
+    }
+    if (category.name === '特殊大件') {
+        return rates.specialOversize.base + Math.ceil(weightLb - 1) * rates.specialOversize.perLb;
+    }
+    
+    return rates.specialOversize.base + Math.ceil(weightLb - 1) * rates.specialOversize.perLb;
+}
+
+// ========== 季节切换 ==========
+function setSeason(season) {
+    currentSeason = season;
+    document.getElementById('offSeasonBtn').classList.toggle('active', season === 'off');
+    document.getElementById('peakSeasonBtn').classList.toggle('active', season === 'peak');
+    document.getElementById('fbaSeasonLabel').textContent = season === 'off' ? '淡季' : '旺季';
+    document.getElementById('fbaRateStatus').textContent = season === 'off' ? '2024-2025淡季费率' : '2024-2025旺季费率';
+    calculate();
+}
+
+// ========== 刷新费率功能 ==========
+async function refreshRates() {
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '🔄 更新中...';
+    btn.disabled = true;
+    
+    try {
+        // 调用免费汇率API获取实时汇率
+        const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+        const data = await response.json();
+        
+        if (data && data.rates && data.rates.CNY) {
+            const newRate = data.rates.CNY.toFixed(2);
+            const updateTime = new Date(data.time_last_updated * 1000).toLocaleString('zh-CN');
+            
+            document.getElementById('exchangeRate').value = newRate;
+            document.getElementById('exchangeRateStatus').textContent = newRate;
+            
+            // 保存到本地存储
+            localStorage.setItem('exchangeRate', newRate);
+            localStorage.setItem('exchangeRateUpdateTime', updateTime);
+            
+            btn.innerHTML = '✅ 已更新 ' + newRate;
+            
+            // 显示更新时间
+            setTimeout(() => {
+                alert('汇率已更新！\n1 USD = ' + newRate + ' CNY\n更新时间: ' + updateTime);
+            }, 100);
+        } else {
+            throw new Error('无法获取汇率数据');
+        }
+    } catch (error) {
+        console.error('获取汇率失败:', error);
+        btn.innerHTML = '❌ 更新失败';
+        
+        // 使用备用API
+        try {
+            const backupResponse = await fetch('https://open.er-api.com/v6/latest/USD');
+            const backupData = await backupResponse.json();
+            if (backupData && backupData.rates && backupData.rates.CNY) {
+                const newRate = backupData.rates.CNY.toFixed(2);
+                document.getElementById('exchangeRate').value = newRate;
+                document.getElementById('exchangeRateStatus').textContent = newRate;
+                btn.innerHTML = '✅ 已更新(备用) ' + newRate;
+            }
+        } catch (e) {
+            alert('获取最新汇率失败，请检查网络连接。\n将使用当前设置的汇率。');
+        }
+    }
+    
+    setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }, 2000);
+    
+    calculate();
+}
+
+// ========== 物流费用计算 ==========
+function onProviderChange() {
+    const provider = document.getElementById('shippingProvider').value;
+    const channelSelect = document.getElementById('shippingChannel');
+    channelSelect.innerHTML = '<option value="">-- 请选择渠道 --</option>';
+    
+    if (provider && shippingData[provider]) {
+        const channels = shippingData[provider].channels || {};
+        Object.keys(channels).forEach(channel => {
+            const option = document.createElement('option');
+            option.value = channel;
+            const shipCompany = channels[channel]?.ship_company || '未知';
+            option.textContent = channel + ' (' + shipCompany + ')';
+            channelSelect.appendChild(option);
+        });
+    }
+    calculateShippingFee();
+}
+
+function onWarehouseChange() { calculateShippingFee(); }
+function onDestinationChange() { calculateShippingFee(); }
+function onChannelChange() { calculateShippingFee(); }
+
+function calculateShippingFee() {
+    const provider = document.getElementById('shippingProvider').value;
+    const warehouse = document.getElementById('shippingWarehouse').value;
+    const destination = document.getElementById('destinationWarehouse').value.toUpperCase();
+    const channelName = document.getElementById('shippingChannel').value;
+    const batchWeight = parseFloat(document.getElementById('batchTotalWeight').value) || 0;
+    const quantity = parseInt(document.getElementById('batchQuantity').value) || 0;
+    
+    console.log('=== 计算物流费用 ===', { provider, warehouse, destination, channelName, batchWeight, quantity });
+    
+    if (!provider || !warehouse || !destination || !channelName || batchWeight === 0 || quantity === 0) {
+        console.log('缺少必填项，隐藏结果');
+        document.getElementById('shippingResult').classList.add('hidden');
+        return;
+    }
+    
+    const providerData = shippingData[provider];
+    console.log('物流商数据:', providerData);
+    if (!providerData) {
+        console.log('物流商数据不存在:', provider);
+        document.getElementById('shippingResult').classList.add('hidden');
+        return;
+    }
+    
+    const channelData = providerData.channels?.[channelName];
+    console.log('渠道数据:', channelName, channelData);
+    if (!channelData) {
+        console.log('渠道数据不存在:', channelName);
+        document.getElementById('shippingResult').classList.add('hidden');
+        return;
+    }
+    
+    const warehouseData = channelData.warehouses?.[destination];
+    console.log('仓库数据:', destination, warehouseData);
+    if (!warehouseData) {
+        console.log('仓库数据不存在:', destination, '可用仓库:', Object.keys(channelData.warehouses || {}));
+        document.getElementById('shippingResult').classList.add('hidden');
+        return;
+    }
+    
+    let pricePerKg = 0, weightTier = '', billingWeight = batchWeight;
+    const priceKey12 = warehouse + '_12kg';
+    const priceKey50 = warehouse + '_50kg';
+    const priceKey350 = warehouse + '_350kg';
+    
+    console.log('价格键名检查:', { priceKey12, priceKey50, priceKey350, warehouseData });
+    
+    if (batchWeight >= 350 && warehouseData[priceKey350]) { 
+        pricePerKg = warehouseData[priceKey350]; 
+        weightTier = '350kg+'; 
+    }
+    else if (batchWeight >= 50 && warehouseData[priceKey50]) { 
+        pricePerKg = warehouseData[priceKey50]; 
+        weightTier = '50kg+'; 
+    }
+    else if (batchWeight >= 12 && warehouseData[priceKey12]) { 
+        pricePerKg = warehouseData[priceKey12]; 
+        weightTier = '12kg+'; 
+    }
+    else if (warehouseData[priceKey12]) { 
+        pricePerKg = warehouseData[priceKey12]; 
+        weightTier = '12kg+ (最低计费)';
+        billingWeight = 12;
+    }
+    
+    if (!pricePerKg) { 
+        console.log('价格数据不存在，键名:', priceKey12, priceKey50, priceKey350);
+        document.getElementById('shippingResult').classList.add('hidden');
+        return; 
+    }
+    
+    const feeCNY = pricePerKg * billingWeight;
+    const perPieceCNY = feeCNY / quantity;
+    const exchangeRate = parseFloat(document.getElementById('exchangeRate').value) || 7.2;
+    const perPieceUSD = perPieceCNY / exchangeRate;
+    currentShippingFee = perPieceUSD;
+    
+    document.getElementById('weightTier').textContent = weightTier;
+    document.getElementById('shippingUnitPrice').textContent = '¥' + pricePerKg.toFixed(2) + '/kg';
+    document.getElementById('batchTotalFeeCNY').textContent = '¥' + feeCNY.toFixed(2);
+    document.getElementById('perPieceCNY').textContent = '¥' + perPieceCNY.toFixed(2);
+    document.getElementById('deliveryTime').textContent = warehouseData.delivery_time;
+    document.getElementById('perPieceUSD').textContent = '$' + perPieceUSD.toFixed(2);
+    document.getElementById('shippingResult').classList.remove('hidden');
+}
+
+function applyShippingFee() {
+    // 获取当前输入值
+    const provider = document.getElementById('shippingProvider').value;
+    const warehouse = document.getElementById('shippingWarehouse').value;
+    const destination = document.getElementById('destinationWarehouse').value.toUpperCase();
+    const channelName = document.getElementById('shippingChannel').value;
+    const batchWeight = parseFloat(document.getElementById('batchTotalWeight').value) || 0;
+    const quantity = parseInt(document.getElementById('batchQuantity').value) || 0;
+    
+    // 验证所有必填项
+    if (!provider) {
+        alert('请先选择物流商');
+        return;
+    }
+    if (!warehouse) {
+        alert('请先选择发货仓库');
+        return;
+    }
+    if (!destination) {
+        alert('请先填写目的FBA仓库');
+        return;
+    }
+    if (!channelName) {
+        alert('请先选择物流渠道');
+        return;
+    }
+    if (batchWeight === 0) {
+        alert('请先填写批次货物总重量');
+        return;
+    }
+    if (quantity === 0) {
+        alert('请先填写本批次发货数量');
+        return;
+    }
+    
+    // 重新计算获取最新的物流费用
+    calculateShippingFee();
+    
+    if (currentShippingFee > 0) {
+        document.getElementById('firstMileShipping').value = currentShippingFee.toFixed(2);
+        calculate();
+        // 显示成功提示
+        const btn = event.target;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '✅ 已应用 $' + currentShippingFee.toFixed(2);
+        setTimeout(() => {
+            btn.innerHTML = originalText;
+        }, 2000);
+    } else {
+        // 显示更详细的错误信息
+        console.log('物流计算失败详情:', {
+            provider, warehouse, destination, channelName, batchWeight, quantity,
+            shippingData: shippingData[provider],
+            warehouseData: shippingData[provider]?.channels[channelName]?.warehouses[destination],
+            priceKey: warehouse + '_12kg',
+            priceKey50: warehouse + '_50kg',
+            priceKey350: warehouse + '_350kg'
+        });
+        
+        // 检查具体问题
+        let errorMsg = '物流费用计算失败，可能原因：\n';
+        const providerData = shippingData[provider];
+        console.log('错误诊断 - 物流商数据:', provider, providerData);
+        if (!providerData) {
+            errorMsg += '1. 物流商数据不存在\n';
+        } else {
+            const channelData = providerData.channels?.[channelName];
+            console.log('错误诊断 - 渠道数据:', channelName, channelData);
+            if (!channelData) {
+                errorMsg += '2. 渠道数据不存在\n';
+                errorMsg += '   可用渠道: ' + Object.keys(providerData.channels || {}).join(', ') + '\n';
+            } else {
+                const warehouseData = channelData.warehouses?.[destination];
+                console.log('错误诊断 - 仓库数据:', destination, warehouseData);
+                if (!warehouseData) {
+                    errorMsg += '3. 仓库数据不存在，请检查仓库代码：' + destination + '\n';
+                    errorMsg += '   可用仓库: ' + Object.keys(channelData.warehouses || {}).slice(0, 10).join(', ') + (Object.keys(channelData.warehouses || {}).length > 10 ? '...' : '') + '\n';
+                } else {
+                    const priceKey = warehouse + '_12kg';
+                    console.log('错误诊断 - 价格数据:', priceKey, warehouseData[priceKey]);
+                    if (!warehouseData[priceKey]) {
+                        errorMsg += '4. 价格数据不存在，键名：' + priceKey + '\n';
+                        errorMsg += '   可用价格键: ' + Object.keys(warehouseData).join(', ') + '\n';
+                    }
+                }
+            }
+        }
+        errorMsg += '5. 请确保所有字段都已正确填写';
+        alert(errorMsg);
+    }
+}
+
+// ========== 关税计算 ==========
+function onProductCostChange() {
+    calculateTariff();
+    calculate();
+}
+
+function calculateTariff() {
+    const productCost = parseFloat(document.getElementById('productCost').value) || 0;
+    const declareRatio = parseFloat(document.getElementById('declareRatio').value) || 30;
+    const tariffRate = parseFloat(document.getElementById('tariffRate').value) || 31.5;
+    
+    if (productCost === 0) {
+        document.getElementById('tariffResult').classList.add('hidden');
+        return;
+    }
+    
+    const declarePrice = productCost * (declareRatio / 100);
+    const tariffPerPiece = declarePrice * (tariffRate / 100);
+    
+    document.getElementById('declarePrice').textContent = '$' + declarePrice.toFixed(2);
+    document.getElementById('tariffPerPieceUSD').textContent = '$' + tariffPerPiece.toFixed(2);
+    document.getElementById('tariffResult').classList.remove('hidden');
+}
+
+function applyTariff() {
+    const productCost = parseFloat(document.getElementById('productCost').value) || 0;
+    const declareRatio = parseFloat(document.getElementById('declareRatio').value) || 20;
+    const tariffRate = parseFloat(document.getElementById('tariffRate').value) || 31.5;
+    
+    if (productCost > 0) {
+        const declarePrice = productCost * (declareRatio / 100);
+        const tariffPerPiece = declarePrice * (tariffRate / 100);
+        document.getElementById('tariffFee').value = tariffPerPiece.toFixed(2);
+        calculate();
+    }
+}
+
+// ========== 主要计算函数 ==========
+function onWeightChange() {
+    const weightKg = parseFloat(document.getElementById('packageWeight').value) || 0;
+    if (weightKg > 0) {
+        const weightG = weightKg * 1000;  // kg转g用于后续计算
+        document.getElementById('weightInLb').textContent = gToLb(weightG).toFixed(3);
+        document.getElementById('weightInKg').textContent = weightKg.toFixed(3);
+    }
+    calculate();
+}
+
+function calculate() {
+    const productCost = parseFloat(document.getElementById('productCost').value) || 0;
+    const weightKg = parseFloat(document.getElementById('packageWeight').value) || 0;
+    const weightG = weightKg * 1000;  // kg转g用于计算
+    const lengthCm = parseFloat(document.getElementById('length').value) || 0;
+    const widthCm = parseFloat(document.getElementById('width').value) || 0;
+    const heightCm = parseFloat(document.getElementById('height').value) || 0;
+    const domesticShipping = 0;  // 国内物流已移除
+    const firstMileShipping = parseFloat(document.getElementById('firstMileShipping').value) || 0;
+    const tariffFee = parseFloat(document.getElementById('tariffFee').value) || 0;
+    
+    // 读取费率设置
+    const platformFeeRate = parseFloat(document.getElementById('platformFeeRate').value) || 15;
+    const returnRate = parseFloat(document.getElementById('returnRate').value) || 5;
+    const marketingRate = parseFloat(document.getElementById('marketingRate').value) || 10;
+    const otherFeeRate = parseFloat(document.getElementById('otherFeeRate').value) || 2;
+    const minProfitRate = parseFloat(document.getElementById('minProfitRate').value) || 20;
+    const maxProfitRate = parseFloat(document.getElementById('maxProfitRate').value) || 40;
+    const exchangeRate = parseFloat(document.getElementById('exchangeRate').value) || 7.2;
+    
+    // 计算重量和尺寸
+    const weightLb = gToLb(weightG);
+    const lengthIn = cmToInch(lengthCm), widthIn = cmToInch(widthCm), heightIn = cmToInch(heightCm);
+    
+    // 判断产品类别
+    let category = { name: '等待输入...', class: 'category-small', reason: '请输入重量和尺寸' };
+    if (weightG > 0 && lengthCm > 0 && widthCm > 0 && heightCm > 0) {
+        category = determineCategory(weightLb, lengthIn, widthIn, heightIn);
+    }
+    
+    const categoryEl = document.getElementById('autoCategory');
+    categoryEl.textContent = category.name;
+    categoryEl.className = 'category-badge ' + category.class;
+    document.getElementById('categoryReason').textContent = category.reason;
+    
+    // 如果缺少必要数据，显示默认值
+    if (productCost === 0 || weightG === 0) {
+        document.getElementById('fbaFee').textContent = '$0.00';
+        document.getElementById('firstMileCost').textContent = '$0.00';
+        document.getElementById('platformFee').textContent = '$0.00';
+        document.getElementById('returnCost').textContent = '$0.00';
+        document.getElementById('marketingCost').textContent = '$0.00';
+        document.getElementById('otherCost').textContent = '$0.00';
+        document.getElementById('tariffCost').textContent = '$0.00';
+        document.getElementById('totalProductCost').textContent = '$0.00';
+        document.getElementById('totalShippingCost').textContent = '$0.00';
+        document.getElementById('suggestedPrice').textContent = '$0.00';
+        document.getElementById('priceTableBody').innerHTML = '';
+        return;
+    }
+    
+    // 计算FBA费用
+    const fbaFee = calculateFBAFee(weightLb, category);
+    
+    // 计算总成本
+    const totalProductCost = productCost + tariffFee;  // 产品总成本 = 产品成本 + 关税
+    const totalShippingCost = fbaFee + firstMileShipping;  // 物流总成本=FBA配送费+头程物流
+    const totalCost = totalProductCost + totalShippingCost;
+    
+    // 计算建议售价 (默认使用25%毛利率)
+    const totalFeeRate = (platformFeeRate + returnRate + marketingRate + otherFeeRate) / 100;
+    const targetProfitRate = 0.25;  // 固定25%毛利率
+    const denominator = 1 - totalFeeRate - targetProfitRate;
+    
+    let suggestedPrice = 0;
+    if (denominator > 0.05) {
+        suggestedPrice = totalCost / denominator;
+    } else {
+        suggestedPrice = totalCost * 1.5;
+    }
+    
+    // 更新目标利润率显示 (固定25%)
+    document.getElementById('currentTargetProfit').textContent = '25%';
+    
+    // 更新显示
+    document.getElementById('fbaFee').textContent = '$' + fbaFee.toFixed(2);
+    document.getElementById('firstMileCost').textContent = '$' + firstMileShipping.toFixed(2);
+    document.getElementById('platformFee').textContent = '$' + (suggestedPrice * platformFeeRate / 100).toFixed(2);
+    document.getElementById('returnCost').textContent = '$' + (suggestedPrice * returnRate / 100).toFixed(2);
+    document.getElementById('marketingCost').textContent = '$' + (suggestedPrice * marketingRate / 100).toFixed(2);
+    document.getElementById('otherCost').textContent = '$' + (suggestedPrice * otherFeeRate / 100).toFixed(2);
+    document.getElementById('tariffCost').textContent = '$' + tariffFee.toFixed(2);
+    document.getElementById('totalProductCost').textContent = '$' + totalProductCost.toFixed(2);
+    document.getElementById('totalShippingCost').textContent = '$' + totalShippingCost.toFixed(2);
+    document.getElementById('suggestedPrice').textContent = '$' + suggestedPrice.toFixed(2);
+    
+    // 生成价格表 (显示10%, 15%, 20%三个利润率)
+    const tbody = document.getElementById('priceTableBody');
+    tbody.innerHTML = '';
+    let price20Percent = '';  // 保存20%毛利的价格
+    
+    // 固定显示10%, 15%, 20%三个利润率
+    const profitRates = [10, 15, 20];
+    for (let i = 0; i < 3; i++) {
+        const profitRate = profitRates[i] / 100;
+        const denom = 1 - totalFeeRate - profitRate;
+        let price, profit, profitCNY;
+        if (denom > 0) {
+            price = totalCost / denom;
+            profit = price * profitRate;
+        } else {
+            price = totalCost * 1.5;
+            profit = price - totalCost - (price * totalFeeRate);
+        }
+        profitCNY = profit * exchangeRate;
+        const row = document.createElement('tr');
+        row.innerHTML = '<td>' + profitRates[i] + '%</td><td>$' + price.toFixed(2) + '</td><td class="profit-positive">$' + profit.toFixed(2) + '</td><td class="profit-positive">¥' + profitCNY.toFixed(2) + '</td>';
+        tbody.appendChild(row);
+        
+        // 保存20%利润率的价格（用于核算记录）
+        if (profitRate === 0.20) {
+            price20Percent = '$' + price.toFixed(2);
+        }
+    }
+    
+    // 如果没有精确的20%档位，计算20%的价格
+    if (!price20Percent && minProfitRate <= 20 && maxProfitRate >= 20) {
+        const profitRate20 = 0.20;
+        const denom20 = 1 - totalFeeRate - profitRate20;
+        let price20;
+        if (denom20 > 0) {
+            price20 = totalCost / denom20;
+        } else {
+            price20 = totalCost * 1.5;
+        }
+        price20Percent = '$' + price20.toFixed(2);
+    }
+    
+    // 保存到全局变量，供addToRecords使用
+    window.price20Percent = price20Percent;
+    
+    // 自动添加到核算记录（待确认状态）
+    if (productCost > 0 && weightG > 0) {
+        addToRecords();
+    }
+}
+
+// ========== 高级设置折叠 ==========
+function toggleOptional() {
+    document.getElementById('optionalContent').classList.toggle('open');
+    const icon = document.getElementById('toggleIcon');
+    icon.textContent = icon.textContent === '▼' ? '▲' : '▼';
+}
+
+// ========== 核算记录管理 ==========
+let currentCalculation = null;
+let confirmedRecords = JSON.parse(localStorage.getItem('calculationRecords') || '[]');
+
+// 添加当前核算到记录（待确认）
+function addToRecords() {
+    const productName = document.getElementById('productName').value || '未命名产品';
+    const weightKg = parseFloat(document.getElementById('packageWeight').value) || 0;
+    const lengthCm = parseFloat(document.getElementById('length').value) || 0;
+    const widthCm = parseFloat(document.getElementById('width').value) || 0;
+    const heightCm = parseFloat(document.getElementById('height').value) || 0;
+    const productCost = parseFloat(document.getElementById('productCost').value) || 0;
+    
+    // 检查是否有有效数据（产品成本和重量都必须大于0）
+    if (productCost === 0 || weightKg === 0) return;
+    
+    // 从价格表中获取10%, 15%, 20%的售价
+    const price10 = getPriceFromTable(10);
+    const price15 = getPriceFromTable(15);
+    const price20 = getPriceFromTable(20);
+    
+    if (!price20) return;
+    
+    currentCalculation = {
+        id: Date.now(),
+        name: productName,
+        dimensions: `${lengthCm}×${widthCm}×${heightCm}cm`,
+        weight: weightKg + 'kg',  // 使用kg作为单位
+        price10: price10,   // 10%毛利对应的售价
+        price15: price15,   // 15%毛利对应的售价
+        price20: price20,   // 20%毛利对应的售价
+        status: 'pending',
+        timestamp: new Date().toLocaleString('zh-CN')
+    };
+    
+    renderRecords();
+}
+
+// 从价格表中获取指定利润率的售价
+function getPriceFromTable(profitRate) {
+    const tbody = document.getElementById('priceTableBody');
+    if (!tbody) return null;
+    
+    const rows = tbody.querySelectorAll('tr');
+    for (let row of rows) {
+        const cells = row.querySelectorAll('td');
+        if (cells.length >= 2) {
+            const rateText = cells[0].textContent;
+            const priceText = cells[1].textContent;
+            if (rateText === profitRate + '%') {
+                return priceText;
+            }
+        }
+    }
+    return null;
+}
+
+// 确认保存记录
+function confirmRecord(id) {
+    if (currentCalculation && currentCalculation.id === id) {
+        currentCalculation.status = 'confirmed';
+        confirmedRecords.unshift(currentCalculation);
+        localStorage.setItem('calculationRecords', JSON.stringify(confirmedRecords));
+        currentCalculation = null;
+        renderRecords();
+    }
+}
+
+// 删除记录
+function deleteRecord(id) {
+    if (currentCalculation && currentCalculation.id === id) {
+        currentCalculation = null;
+    } else {
+        confirmedRecords = confirmedRecords.filter(r => r.id !== id);
+        localStorage.setItem('calculationRecords', JSON.stringify(confirmedRecords));
+    }
+    renderRecords();
+}
+
+// 渲染记录列表
+function renderRecords() {
+    const container = document.getElementById('recordsList');
+    const allRecords = [];
+    
+    // 添加当前待确认的记录
+    if (currentCalculation) {
+        allRecords.push(currentCalculation);
+    }
+    
+    // 添加已确认的记录（最多显示3条）
+    const recentConfirmed = confirmedRecords.slice(0, 3);
+    allRecords.push(...recentConfirmed);
+    
+    if (allRecords.length === 0) {
+        container.innerHTML = '<div class="empty-records">暂无核算记录，请进行产品核算</div>';
+        return;
+    }
+    
+    container.innerHTML = allRecords.map(record => `
+        <div class="record-item ${record.status}">
+            <div class="record-header">
+                <span class="record-name">${record.name}</span>
+                <span class="record-status ${record.status}">${record.status === 'pending' ? '待确认' : '已确认'}</span>
+            </div>
+            <div class="record-details">
+                尺寸: ${record.dimensions} | 重量: ${record.weight}
+            </div>
+            <div class="record-price">
+                <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">建议售价:</div>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    ${record.price10 ? `<span style="color: #1976d2;">10%: ${record.price10}</span>` : ''}
+                    ${record.price15 ? `<span style="color: #388e3c;">15%: ${record.price15}</span>` : ''}
+                    ${record.price20 ? `<span style="color: #d32f2f; font-weight: bold;">20%: ${record.price20}</span>` : ''}
+                    ${record.price ? `<span style="color: #d32f2f; font-weight: bold;">${record.price}</span>` : ''}
+                </div>
+            </div>
+            <div class="record-actions">
+                ${record.status === 'pending' ? `
+                    <button class="btn btn-success" onclick="confirmRecord(${record.id})">✓ 确认保存</button>
+                    <button class="btn btn-secondary" onclick="deleteRecord(${record.id})">删除</button>
+                ` : `
+                    <button class="btn btn-secondary" onclick="deleteRecord(${record.id})">删除</button>
+                `}
+            </div>
+        </div>
+    `).join('');
+}
+
+// 展开/折叠记录
+function toggleRecords() {
+    document.getElementById('recordsContent').classList.toggle('open');
+    const icon = document.getElementById('recordsToggleIcon');
+    icon.textContent = icon.textContent === '▼' ? '▲' : '▼';
+}
+
+// 导出记录
+function exportRecords() {
+    if (confirmedRecords.length === 0) {
+        alert('暂无已确认的记录可导出');
+        return;
+    }
+    
+    const csvContent = [
+        ['产品名称', '尺寸', '重量', '建议售价(10%)', '建议售价(15%)', '建议售价(20%)', '核算时间'].join(','),
+        ...confirmedRecords.map(r => [r.name, r.dimensions, r.weight, r.price10 || '-', r.price15 || '-', r.price20 || '-', r.timestamp].join(','))
+    ].join('\n');
+    
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `核算记录_${new Date().toLocaleDateString('zh-CN')}.csv`;
+    link.click();
+}
+
+// ========== 批量导入功能 ==========
+function downloadTemplate() {
+        const template = '产品名称,成本(USD),重量(kg),长(cm),宽(cm),高(cm),关税(USD)\n' +
+        '示例产品1,10.5,0.5,15,10,5,0.5\n' +
+        '示例产品2,25.0,0.8,20,15,8,1.0\n';
+    
+    const blob = new Blob(['\ufeff' + template], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = '批量导入模板.csv';
+    link.click();
+}
+
+function handleBatchImport(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const content = e.target.result;
+        const lines = content.split('\n').filter(line => line.trim());
+        
+        // 解析CSV (重量单位已改为kg)
+        const products = [];
+        for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(',');
+            if (cols.length >= 6) {
+                products.push({
+                    name: cols[0].trim(),
+                    cost: parseFloat(cols[1]) || 0,
+                    weight: parseFloat(cols[2]) || 0,  // kg
+                    length: parseFloat(cols[3]) || 0,
+                    width: parseFloat(cols[4]) || 0,
+                    height: parseFloat(cols[5]) || 0,
+                    domestic: 0,  // 国内物流已移除，默认为0
+                    firstMile: 0, // 头程物流从下方计算，不需要填写
+                    tariff: parseFloat(cols[6]) || 0
+                });
+            }
+        }
+        
+        // 显示导入结果
+        const resultDiv = document.getElementById('batchImportResult');
+        const contentDiv = document.getElementById('batchImportContent');
+        
+        if (products.length > 0) {
+            contentDiv.innerHTML = `
+                <p>成功导入 <strong>${products.length}</strong> 个产品</p>
+                <div style="margin-top: 10px;">
+                    ${products.map((p, idx) => `
+                        <div style="padding: 8px; border-bottom: 1px solid #eee; cursor: pointer;" 
+                             onclick="loadImportedProduct(${idx})" id="imported-product-${idx}">
+                            <strong>${p.name}</strong> - ${p.weight}g - 成本$${p.cost}
+                        </div>
+                    `).join('')}
+                </div>
+                <button class="btn btn-primary" onclick="loadImportedProduct(0)" style="margin-top: 15px; width: 100%;">
+                    加载第一个产品
+                </button>
+            `;
+            
+            // 保存到全局变量
+            window.importedProducts = products;
+            resultDiv.classList.remove('hidden');
+        } else {
+            alert('未能解析到有效产品数据，请检查文件格式');
+        }
+    };
+    
+    reader.readAsText(file);
+}
+
+// ========== 物流数据测试函数 ==========
+function testShippingData() {
+    console.log('=== 开始物流数据测试 ===');
+    console.log('物流数据对象:', shippingData);
+    console.log('供应商数量:', Object.keys(shippingData).length);
+    
+    // 检查每个供应商
+    Object.entries(shippingData).forEach(([providerName, providerData]) => {
+        console.log(`供应商: ${providerName}`);
+        console.log(`  - 渠道数量:`, Object.keys(providerData.channels || {}).length);
+        console.log(`  - 所有仓库:`, providerData.all_warehouses || []);
+        
+        // 检查第一个渠道的第一个仓库
+        const firstChannel = Object.values(providerData.channels || {})[0];
+        if (firstChannel && firstChannel.warehouses) {
+            const firstWarehouseKey = Object.keys(firstChannel.warehouses)[0];
+            const firstWarehouse = firstChannel.warehouses[firstWarehouseKey];
+            console.log(`  - 示例仓库 (${firstWarehouseKey}):`, firstWarehouse);
+        }
+    });
+    
+    // 模拟一个计算测试
+    const testProvider = Object.keys(shippingData)[0];
+    if (testProvider) {
+        const testChannel = Object.keys(shippingData[testProvider].channels || {})[0];
+        const testWarehouseKey = Object.keys(shippingData[testProvider].channels?.[testChannel]?.warehouses || {})[0];
+        
+        console.log('=== 模拟计算测试 ===');
+        console.log(`物流商: ${testProvider}`);
+        console.log(`渠道: ${testChannel}`);
+        console.log(`仓库: ${testWarehouseKey}`);
+        
+        // 测试计算
+        if (testProvider && testChannel && testWarehouseKey) {
+            document.getElementById('shippingProvider').value = testProvider;
+            onProviderChange();
+            document.getElementById('shippingChannel').value = testChannel;
+            onChannelChange();
+            document.getElementById('destinationWarehouse').value = testWarehouseKey;
+            onDestinationChange();
+            document.getElementById('batchTotalWeight').value = 50;
+            document.getElementById('batchQuantity').value = 100;
+            calculateShippingFee();
+        }
+    }
+    
+    alert('物流数据测试完成，请查看浏览器控制台（F12）获取详细信息');
+}
+
+function loadImportedProduct(index) {
+    if (!window.importedProducts || index >= window.importedProducts.length) return;
+    
+    const p = window.importedProducts[index];
+    document.getElementById('productName').value = p.name;
+    document.getElementById('productCost').value = p.cost;
+    document.getElementById('packageWeight').value = p.weight;
+    document.getElementById('length').value = p.length;
+    document.getElementById('width').value = p.width;
+    document.getElementById('height').value = p.height;
+    document.getElementById('domesticShipping').value = p.domestic;
+    document.getElementById('firstMileShipping').value = p.firstMile;
+    document.getElementById('tariffFee').value = p.tariff;
+    
+    // 高亮当前选中的产品
+    document.querySelectorAll('[id^="imported-product-"]').forEach(el => el.style.background = '');
+    const selectedEl = document.getElementById(`imported-product-${index}`);
+    if (selectedEl) selectedEl.style.background = '#e3f2fd';
+    
+    calculate();
+}
+
+// ========== 页面初始化 ==========
+window.onload = async function() {
+    // 加载物流数据（优先从文件加载）
+    await loadShippingDataFromFile();
+    
+    // 加载保存的汇率
+    const savedRate = localStorage.getItem('exchangeRate');
+    const savedUpdateTime = localStorage.getItem('exchangeRateUpdateTime');
+    if (savedRate) {
+        document.getElementById('exchangeRate').value = savedRate;
+        document.getElementById('exchangeRateStatus').textContent = savedRate;
+        if (savedUpdateTime) {
+            console.log('上次汇率更新时间:', savedUpdateTime);
+        }
+    }
+    
+    // 默认展开高级设置
+    document.getElementById('optionalContent').classList.add('open');
+    document.getElementById('toggleIcon').textContent = '▲';
+    
+    // 渲染核算记录
+    renderRecords();
+    
+    // 初始化计算
+    calculate();
+};
+</script>
+</body>
+</html>
